@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}首页 — 产品资产库{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom: 24px;">产品资产库</h1>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-num">{{ stats.product_count }}</div>
+        <div class="stat-label">已入库产品</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-num">{{ stats.category_count }}</div>
+        <div class="stat-label">分类节点</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-num">{{ stats.brand_count }}</div>
+        <div class="stat-label">合作品牌</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><span class="card-title">快速操作</span></div>
+    <div class="btn-group">
+        <a href="/categories" class="btn btn-outline">📂 分类管理</a>
+        <a href="/products" class="btn btn-outline">📋 产品列表</a>
+        <a href="/products/new" class="btn btn-primary">➕ 新增产品</a>
+        <a href="/search" class="btn btn-outline">🔍 检索中心</a>
+        <a href="/api-demo" class="btn btn-outline">🔌 API 测试</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><span class="card-title">系统说明</span></div>
+    <table>
+        <tr><th style="width:160px">项目</th><th>说明</th></tr>
+        <tr><td>数据库</td><td>SQLite + FTS5 全文检索</td></tr>
+        <tr><td>搜索 API</td><td><code>GET /api/v1/search?q={关键词}</code></td></tr>
+        <tr><td>资产 API</td><td><code>GET /api/v1/product/{product_id}/assets</code></td></tr>
+        <tr><td>审核回调</td><td><code>POST /api/v1/review/callback</code></td></tr>
+        <tr><td>管理后台</td><td>当前页面（Web UI）</td></tr>
+    </table>
+</div>
+{% endblock %}

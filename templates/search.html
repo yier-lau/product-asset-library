@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}检索中心 — 产品资产库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">🔍 检索中心</span>
+    </div>
+
+    <form method="GET">
+        <div class="search-box">
+            <input type="text" name="q" value="{{ query }}" placeholder="输入产品关键词搜索... 如：贝亲奶瓶、花王纸尿裤L码" autofocus>
+            <button type="submit" class="btn btn-primary">搜索</button>
+        </div>
+
+        <div class="search-filters">
+            <select name="category_id">
+                <option value="">全部分类</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if filter_cat == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="brand_id">
+                <option value="">全部品牌</option>
+                {% for b in brands %}
+                <option value="{{ b.id }}" {% if filter_brand == b.id %}selected{% endif %}>{{ b.name }}</option>
+                {% endfor %}
+            </select>
+            {% if query %}
+            <a href="/search" class="btn btn-outline btn-sm">清除</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{% if query %}
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">搜索结果：<em>"{{ query }}"</em> — {{ results|length }} 条</span>
+        {% if results|length > 1 %}
+        <span style="font-size:13px;color:var(--warning);">⚠️ 多个结果需审核确认</span>
+        {% endif %}
+    </div>
+
+    {% if results %}
+    {% for p in results %}
+    <a href="/products/{{ p.product_id }}" style="text-decoration:none;color:inherit;">
+        <div class="result-item">
+            {% if p.images %}
+            <img class="result-thumb" src="/uploads/products/{{ p.product_id }}/images/thumb_{{ p.images[0].filename }}" alt="{{ p.product_name }}">
+            {% else %}
+            <div class="result-thumb" style="display:flex;align-items:center;justify-content:center;font-size:32px;">📦</div>
+            {% endif %}
+            <div class="result-body">
+                <div class="result-name">{{ p.product_name }}</div>
+                <div class="result-meta">
+                    {{ p.brand_name or '' }} ｜ {{ p.category_path or '' }}
+                </div>
+                {% if p.variants %}
+                <div style="margin-top:4px;">
+                    {% for v in p.variants %}
+                    <span class="tag tag-gray" style="font-size:11px;">{{ v }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                <div style="margin-top:4px;">
+                    {% for tag in p.tags[:3] %}
+                    <span class="tag" style="font-size:11px;">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="result-score">#{{ loop.index }}</div>
+        </div>
+    </a>
+    {% endfor %}
+
+    <!-- 审核模拟 -->
+    <div style="margin-top:16px; padding:16px; background:var(--warning); color:#fff; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <strong>⚠️ 模拟审核节点</strong><br>
+            <span style="font-size:13px;">AIGC 系统检索结果需人工确认后才能引用素材</span>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-sm" style="background:#fff;color:var(--success);" onclick="reviewAction('approved')">✅ 审核通过</button>
+            <button class="btn btn-sm" style="background:#fff;color:var(--danger);" onclick="reviewAction('rejected')">❌ 驳回</button>
+        </div>
+    </div>
+    <div id="review-result" style="margin-top:8px;"></div>
+    {% else %}
+    <div class="empty">
+        <div class="empty-icon">🔍</div>
+        <p>未找到匹配产品</p>
+        <p style="font-size:13px;color:var(--gray-500);">尝试其他关键词或扩大搜索范围</p>
+    </div>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty">
+    <div class="empty-icon">🔍</div>
+    <p>输入关键词开始检索</p>
+    <p style="font-size:13px;color:var(--gray-500);">
+        试试搜索：贝亲奶瓶、花王纸尿裤、英氏连体衣、帮宝适拉拉裤
+    </p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function reviewAction(decision) {
+    const q = '{{ query }}';
+    const resp = await fetch('/api/v1/review/callback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            search_id: 'SRCH-' + Date.now(),
+            product_id: '{{ results[0].product_id if results else "" }}',
+            reviewer: 'Demo审核员',
+            decision: decision,
+            comment: decision === 'approved' ? '检索结果准确' : '结果不匹配需重新搜索'
+        })
+    });
+    const data = await resp.json();
+    document.getElementById('review-result').innerHTML =
+        '<div class="alert ' + (decision === 'approved' ? 'alert-success' : 'alert-error') + '">' +
+        (decision === 'approved' ? '✅ 审核通过 — AIGC系统可调用素材' : '❌ 已驳回 — AIGC系统需重新检索') +
+        '</div>';
+}
+</script>
+{% endblock %}

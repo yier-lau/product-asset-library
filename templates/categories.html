@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}分类管理 — 产品资产库{% endblock %}
+
+{% block content %}
+<div class="card-header" style="background:#fff; border-radius:8px 8px 0 0; padding:24px 24px 0;">
+    <span class="card-title">📂 分类管理</span>
+    <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="openModal('new-root')">+ 新增一级分类</button>
+        <button class="btn btn-outline btn-sm" onclick="openModal('new-brand')">+ 新增品牌</button>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px;">
+    <!-- 分类树 -->
+    <div class="card" style="margin:0;">
+        <h3 style="margin-bottom: 16px;">分类树</h3>
+        <ul class="tree">
+        {% for root in tree %}
+            <li class="tree-node">
+                <div class="tree-label root">
+                    {{ root.name }}
+                    <span class="tag-gray" style="font-weight:400;">{{ root.code }}</span>
+                    <div class="tree-actions">
+                        <button class="btn btn-outline btn-sm" onclick="openModal('new-child', {{ root.id }}, '{{ root.name }}')">+ 子分类</button>
+                        <button class="btn btn-outline btn-sm" onclick="openModal('edit-cat', {{ root.id }}, '{{ root.name }}', '{{ root.info_fields or '' }}')">编辑</button>
+                        <button class="btn btn-danger btn-sm" onclick="delCat({{ root.id }}, '{{ root.name }}')">删除</button>
+                    </div>
+                </div>
+                {% if root.children %}
+                <ul class="tree-children">
+                    {% for child in root.children %}
+                    <li class="tree-node">
+                        <div class="tree-label">
+                            {{ child.name }}
+                            <span class="tag-gray" style="font-weight:400;">{{ child.code }}</span>
+                            <div class="tree-actions">
+                                <button class="btn btn-outline btn-sm" onclick="openModal('edit-cat', {{ child.id }}, '{{ child.name }}', '{{ child.info_fields or '' }}')">编辑</button>
+                                <button class="btn btn-danger btn-sm" onclick="delCat({{ child.id }}, '{{ child.name }}')">删除</button>
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+    </div>
+
+    <!-- 品牌列表 -->
+    <div class="card" style="margin:0;">
+        <h3 style="margin-bottom: 16px;">品牌列表</h3>
+        {% if brands %}
+        <table>
+            <tr><th>ID</th><th>品牌名</th></tr>
+            {% for b in brands %}
+            <tr><td>{{ b.id }}</td><td>{{ b.name }}</td></tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <div class="empty"><div class="empty-icon">🏷️</div><p>暂无品牌</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal: 新增一级分类 -->
+<div class="modal-overlay" id="modal-new-root">
+    <div class="modal">
+        <div class="modal-title">新增一级分类</div>
+        <form onsubmit="return submitForm('/categories/add', this, 'modal-new-root')">
+            <div class="form-group">
+                <label>分类编码</label>
+                <input type="text" name="code" required placeholder="如 C04">
+            </div>
+            <div class="form-group">
+                <label>分类名称</label>
+                <input type="text" name="name" required placeholder="如 出行用品">
+            </div>
+            <div class="form-group">
+                <label>基本信息字段模板 <span class="hint">（逗号分隔，如 材质,容量,规格）</span></label>
+                <input type="text" name="info_fields" placeholder="材质,容量,适用月龄">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modal-new-root')">取消</button>
+                <button type="submit" class="btn btn-primary">创建</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 新增子分类 -->
+<div class="modal-overlay" id="modal-new-child">
+    <div class="modal">
+        <div class="modal-title">新增子分类 — <span id="new-child-parent-name"></span></div>
+        <form onsubmit="return submitForm('/categories/add', this, 'modal-new-child')">
+            <input type="hidden" name="parent_id" id="new-child-parent-id">
+            <div class="form-group">
+                <label>分类编码</label>
+                <input type="text" name="code" required placeholder="如 C01-04">
+            </div>
+            <div class="form-group">
+                <label>分类名称</label>
+                <input type="text" name="name" required placeholder="如 餐具碗勺">
+            </div>
+            <div class="form-group">
+                <label>基本信息字段模板</label>
+                <input type="text" name="info_fields" placeholder="材质,尺寸,适用年龄">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modal-new-child')">取消</button>
+                <button type="submit" class="btn btn-primary">创建</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 编辑分类 -->
+<div class="modal-overlay" id="modal-edit-cat">
+    <div class="modal">
+        <div class="modal-title">编辑分类</div>
+        <form onsubmit="return submitEditCat(this, 'modal-edit-cat')">
+            <input type="hidden" name="cat_id" id="edit-cat-id">
+            <div class="form-group">
+                <label>分类名称</label>
+                <input type="text" name="name" id="edit-cat-name" required>
+            </div>
+            <div class="form-group">
+                <label>基本信息字段模板</label>
+                <input type="text" name="info_fields" id="edit-cat-fields">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-cat')">取消</button>
+                <button type="submit" class="btn btn-primary">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: 新增品牌 -->
+<div class="modal-overlay" id="modal-new-brand">
+    <div class="modal">
+        <div class="modal-title">新增品牌</div>
+        <form onsubmit="return submitForm('/brands/add', this, 'modal-new-brand')">
+            <div class="form-group">
+                <label>品牌名称</label>
+                <input type="text" name="name" required placeholder="如 好孩子">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modal-new-brand')">取消</button>
+                <button type="submit" class="btn btn-primary">创建</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openModal(type, id, name, fields) {
+    if (type === 'new-child') {
+        document.getElementById('new-child-parent-id').value = id;
+        document.getElementById('new-child-parent-name').textContent = name;
+        document.getElementById('modal-new-child').classList.add('active');
+    } else if (type === 'new-root') {
+        document.getElementById('modal-new-root').classList.add('active');
+    } else if (type === 'edit-cat') {
+        document.getElementById('edit-cat-id').value = id;
+        document.getElementById('edit-cat-name').value = name || '';
+        document.getElementById('edit-cat-fields').value = fields || '';
+        document.getElementById('modal-edit-cat').classList.add('active');
+    } else if (type === 'new-brand') {
+        document.getElementById('modal-new-brand').classList.add('active');
+    }
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+
+async function submitForm(url, form, modalId) {
+    const fd = new FormData(form);
+    const resp = await fetch(url, { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.ok) {
+        location.reload();
+    } else {
+        alert('错误: ' + (data.error || '未知'));
+    }
+    return false;
+}
+
+async function submitEditCat(form, modalId) {
+    const fd = new FormData(form);
+    const catId = fd.get('cat_id');
+    fd.delete('cat_id');
+    const resp = await fetch('/categories/' + catId + '/edit', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (data.ok) { location.reload(); } else { alert('错误: ' + data.error); }
+    return false;
+}
+
+async function delCat(id, name) {
+    if (!confirm('确定删除分类「' + name + '」？\n（软删除，已下架不显示）')) return;
+    const resp = await fetch('/categories/' + id + '/delete', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) location.reload();
+}
+</script>
+{% endblock %}

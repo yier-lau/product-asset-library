@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑产品' if product else '新增产品' }} — 产品资产库{% endblock %}
+
+{% block content %}
+{% set is_edit = product is not none %}
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">{{ '✏️ 编辑' if is_edit else '➕ 新增' }}产品</span>
+        <a href="/products" class="btn btn-outline btn-sm">← 返回列表</a>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+        <!-- 基本信息 -->
+        <h3 style="margin-bottom: 16px;">基本信息</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>产品名称 *</label>
+                <input type="text" name="product_name" required
+                       value="{{ product.product_name if product else '' }}"
+                       placeholder="如 宽口径玻璃奶瓶 240ml">
+            </div>
+            <div class="form-group">
+                <label>所属系列（variant_of）</label>
+                <input type="text" name="variant_of"
+                       value="{{ product.variant_of if product else '' }}"
+                       placeholder="如 宽口径玻璃奶瓶系列">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>品牌 *</label>
+                <select name="brand_id">
+                    <option value="">-- 选择品牌 --</option>
+                    {% for b in brands %}
+                    <option value="{{ b.id }}" {% if product and product.brand_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>二级分类 *</label>
+                <select name="category_id" required>
+                    <option value="">-- 选择分类 --</option>
+                    {% for root in categories %}
+                    <optgroup label="{{ root.name }}">
+                        {% for child in root.children %}
+                        <option value="{{ child.id }}" {% if product and product.category_id == child.id %}selected{% endif %}>
+                            {{ root.name }} > {{ child.name }}
+                        </option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- 规格变体 -->
+        <div class="form-group">
+            <label>规格变体 <span class="hint">（每行一个变体，如 120ml款 / 160ml款）</span></label>
+            <textarea name="variants" placeholder="120ml 款&#10;160ml 款&#10;240ml 款">{{ '
+'.join(product.variants) if product and product.variants else '' }}</textarea>
+        </div>
+
+        <!-- 基本信息字段 -->
+        <h3 style="margin: 24px 0 16px;">产品属性</h3>
+        {% if product %}
+        {% set basic_info = product.basic_info %}
+        {% if basic_info is string %}{% set basic_info = {} %}{% endif %}
+        {% else %}
+        {% set basic_info = {} %}
+        {% endif %}
+        <div class="form-col-3">
+            <div class="form-group">
+                <label>材质</label>
+                <input type="text" name="info_材质" value="{{ basic_info.get('材质', '') }}" placeholder="如 硼硅玻璃">
+            </div>
+            <div class="form-group">
+                <label>容量/规格</label>
+                <input type="text" name="info_容量" value="{{ basic_info.get('容量', basic_info.get('规格', '')) }}" placeholder="如 240ml">
+            </div>
+            <div class="form-group">
+                <label>适用月龄/年龄</label>
+                <input type="text" name="info_适用月龄" value="{{ basic_info.get('适用月龄', basic_info.get('适用年龄', '')) }}" placeholder="如 3-6个月">
+            </div>
+            <div class="form-group">
+                <label>尺码</label>
+                <input type="text" name="info_尺码" value="{{ basic_info.get('尺码', '') }}" placeholder="如 M / 66">
+            </div>
+            <div class="form-group">
+                <label>适用体重</label>
+                <input type="text" name="info_适用体重" value="{{ basic_info.get('适用体重', '') }}" placeholder="如 6-11kg">
+            </div>
+            <div class="form-group">
+                <label>适用季节</label>
+                <input type="text" name="info_适用季节" value="{{ basic_info.get('适用季节', '') }}" placeholder="如 四季通用">
+            </div>
+        </div>
+
+        <!-- 图片上传 -->
+        <h3 style="margin: 24px 0 16px;">产品图片</h3>
+        {% if is_edit and product.images %}
+        <div class="detail-images" style="margin-bottom:12px;">
+            {% for img in product.images %}
+            <img src="/uploads/products/{{ product.product_id }}/images/thumb_{{ img.filename }}" alt="{{ img.type }}">
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="form-group">
+            <label>上传新图片 <span class="hint">（可多选，第一张自动设为主图）</span></label>
+            <input type="file" name="images" multiple accept="image/png,image/jpeg,image/webp">
+        </div>
+
+        <!-- 详情 -->
+        <h3 style="margin: 24px 0 16px;">产品详情</h3>
+        <div class="form-group">
+            <label>详情介绍</label>
+            <textarea name="detail_intro" rows="5" placeholder="产品卖点、使用说明、注意事项等">{{ product.detail_intro if product else '' }}</textarea>
+        </div>
+
+        <!-- 标签与关键词 -->
+        <h3 style="margin: 24px 0 16px;">检索配置</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>产品标签 <span class="hint">（逗号分隔）</span></label>
+                <input type="text" name="tags"
+                       value="{{ ','.join(product.tags) if product and product.tags else '' }}"
+                       placeholder="如 新生儿,防胀气,宽口径">
+            </div>
+            <div class="form-group">
+                <label>索引关键词 * <span class="hint">（逗号分隔，决定搜索命中）</span></label>
+                <input type="text" name="index_keywords" required
+                       value="{{ ','.join(product.index_keywords) if product and product.index_keywords else '' }}"
+                       placeholder="如 贝亲奶瓶,宽口径奶瓶,玻璃奶瓶,新生儿奶瓶">
+            </div>
+        </div>
+
+        <!-- 底部按钮 -->
+        <div style="display:flex; gap:8px; margin-top:24px; padding-top:16px; border-top:1px solid var(--gray-100);">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a href="{{ '/products/' + product.product_id if is_edit else '/products' }}" class="btn btn-outline">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

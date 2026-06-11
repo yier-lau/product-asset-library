@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}API 测试 — 产品资产库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header"><span class="card-title">🔌 API 接口测试</span></div>
+    <p style="color:var(--gray-500);margin-bottom:16px;">模拟 AIGC 内容生产系统调用资产库 API</p>
+
+    <!-- 搜索 API -->
+    <div class="api-section">
+        <h3 style="margin-bottom:12px;">1. 搜索 API</h3>
+        <code style="background:var(--gray-100);padding:4px 8px;border-radius:4px;">GET /api/v1/search?q={关键词}</code>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+            <input type="text" id="search-q" placeholder="关键词" value="贝亲奶瓶" style="flex:1;">
+            <input type="text" id="search-cat" placeholder="分类ID (可选)" style="width:100px;">
+            <input type="text" id="search-brand" placeholder="品牌ID (可选)" style="width:100px;">
+            <button class="btn btn-primary" onclick="testSearch()">发送请求</button>
+        </div>
+        <div class="api-result" id="search-result">等待请求...</div>
+    </div>
+
+    <!-- 资产 API -->
+    <div class="api-section">
+        <h3 style="margin-bottom:12px;">2. 资产获取 API</h3>
+        <code style="background:var(--gray-100);padding:4px 8px;border-radius:4px;">GET /api/v1/product/{product_id}/assets</code>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+            <input type="text" id="asset-pid" placeholder="产品ID" value="P001" style="flex:1;">
+            <button class="btn btn-primary" onclick="testAsset()">发送请求</button>
+        </div>
+        <div class="api-result" id="asset-result">等待请求...</div>
+    </div>
+
+    <!-- 分类树 API -->
+    <div class="api-section">
+        <h3 style="margin-bottom:12px;">3. 分类树 API</h3>
+        <code style="background:var(--gray-100);padding:4px 8px;border-radius:4px;">GET /api/v1/categories/tree</code>
+        <button class="btn btn-outline btn-sm" onclick="testTree()" style="margin-left:8px;">发送请求</button>
+        <div class="api-result" id="tree-result" style="max-height:200px;">等待请求...</div>
+    </div>
+
+    <!-- 审核记录 -->
+    <div class="api-section">
+        <h3 style="margin-bottom:12px;">4. 审核记录</h3>
+        <code style="background:var(--gray-100);padding:4px 8px;border-radius:4px;">GET /api/v1/review/log</code>
+        <button class="btn btn-outline btn-sm" onclick="testReviewLog()" style="margin-left:8px;">查看记录</button>
+        <div class="api-result" id="review-result" style="max-height:200px;">等待请求...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function testSearch() {
+    const q = document.getElementById('search-q').value;
+    const cat = document.getElementById('search-cat').value;
+    const brand = document.getElementById('search-brand').value;
+    let url = '/api/v1/search?q=' + encodeURIComponent(q);
+    if (cat) url += '&category=' + cat;
+    if (brand) url += '&brand=' + brand;
+
+    const resp = await fetch(url);
+    const data = await resp.json();
+    document.getElementById('search-result').textContent = JSON.stringify(data, null, 2);
+}
+
+async function testAsset() {
+    const pid = document.getElementById('asset-pid').value;
+    const resp = await fetch('/api/v1/product/' + pid + '/assets');
+    const data = await resp.json();
+    document.getElementById('asset-result').textContent = JSON.stringify(data, null, 2);
+}
+
+async function testTree() {
+    const resp = await fetch('/api/v1/categories/tree');
+    const data = await resp.json();
+    document.getElementById('tree-result').textContent = JSON.stringify(data, null, 2);
+}
+
+async function testReviewLog() {
+    const resp = await fetch('/api/v1/review/log');
+    const data = await resp.json();
+    document.getElementById('review-result').textContent = JSON.stringify(data, null, 2);
+}
+</script>
+{% endblock %}

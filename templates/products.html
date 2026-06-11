@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}产品管理 — 产品资产库{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">📋 产品列表（{{ products|length }}）</span>
+        <a href="/products/new" class="btn btn-primary">➕ 新增产品</a>
+    </div>
+
+    <!-- 筛选 -->
+    <form method="GET" class="search-filters" style="margin-bottom:16px;">
+        <select name="category_id">
+            <option value="">全部分类</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filter_cat == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="brand_id">
+            <option value="">全部品牌</option>
+            {% for b in brands %}
+            <option value="{{ b.id }}" {% if filter_brand == b.id %}selected{% endif %}>{{ b.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline btn-sm">筛选</button>
+        {% if filter_cat or filter_brand %}
+        <a href="/products" class="btn btn-outline btn-sm">清除筛选</a>
+        {% endif %}
+    </form>
+
+    {% if products %}
+    <div class="product-grid">
+    {% for p in products %}
+        <div class="product-card">
+            {% if p.images %}
+            <img class="product-card-img" src="/uploads/products/{{ p.product_id }}/images/thumb_{{ p.images[0].filename }}" alt="{{ p.product_name }}">
+            {% else %}
+            <div class="product-card-img" style="display:flex;align-items:center;justify-content:center;font-size:48px;">📦</div>
+            {% endif %}
+            <div class="product-card-body">
+                <div class="product-card-title">
+                    <a href="/products/{{ p.product_id }}" style="text-decoration:none;color:inherit;">{{ p.product_name }}</a>
+                </div>
+                <div class="product-card-meta">
+                    {{ p.brand_name or '' }} ｜ {{ p.category_path or '' }}
+                </div>
+                <div class="product-card-tags">
+                    {% for tag in p.tags[:4] %}
+                    <span class="tag">{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="badge badge-published">{{ p.status }}</span>
+                    <div class="btn-group">
+                        <a href="/products/{{ p.product_id }}/edit" class="btn btn-outline btn-sm">编辑</a>
+                        <button class="btn btn-danger btn-sm" onclick="delProduct('{{ p.product_id }}', '{{ p.product_name }}')">下架</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+        <div class="empty-icon">📦</div>
+        <p>暂无产品</p>
+        <a href="/products/new" class="btn btn-primary" style="margin-top:12px;">➕ 新增第一个产品</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function delProduct(pid, name) {
+    if (!confirm('确定下架「' + name + '」？')) return;
+    const resp = await fetch('/products/' + pid + '/delete', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) location.reload();
+}
+</script>
+{% endblock %}

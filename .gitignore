@@ -1,0 +1,24 @@
+# Database
+data.db
+data.db-wal
+data.db-shm
+
+# Uploaded assets
+uploads/products/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Flask
+instance/
